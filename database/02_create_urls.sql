@@ -1,5 +1,5 @@
 -- Se DB_DATABASE for diferente de url_shortener, selecione o banco correspondente.
-USE url_shortener;
+USE shortener_db;
 
 CREATE TABLE IF NOT EXISTS urls (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
