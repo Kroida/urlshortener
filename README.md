@@ -1,6 +1,6 @@
-# URL Shortener API — Fase 2
+# URL Shortener API — Fase 3
 
-Fundação da aplicação NestJS com TypeScript, TypeORM e MySQL. Inclui criação e consulta de URLs encurtadas. O redirecionamento e a interface web ainda não estão implementados.
+Fundação da aplicação NestJS com TypeScript, TypeORM e MySQL. Inclui criação, consulta, redirecionamento e contabilização de acessos. A interface web fica para a Fase 4.
 
 ## Requisitos
 
@@ -50,6 +50,15 @@ A consulta `SELECT 1` confirma o acesso ao banco. Se o banco estiver indisponív
 4. Execute `npm install` para instalar as novas dependências e atualizar o lockfile.
 5. Execute `npm run start:dev`.
 
+## Atualizar a Fase 2 existente
+
+1. Pare o NestJS com Ctrl+C.
+2. Copie os arquivos novos e modificados, preservando `.env`, `.git` e `package-lock.json`.
+3. Execute `npm install` para atualizar a versão do projeto no lockfile (não há novas dependências).
+4. Inicie o MySQL e execute `npm run start:dev`.
+
+Não é necessário executar novo SQL: a tabela da Fase 2 já possui todos os campos e índices necessários.
+
 ## Testar a API
 
 Em outro terminal PowerShell:
@@ -63,9 +72,25 @@ $url
 Invoke-RestMethod "http://127.0.0.1:3000/api/urls/$($url.shortCode)"
 ```
 
-A criação retorna HTTP 201 e a consulta HTTP 200. Ambos retornam `shortCode`, `originalUrl`, `shortUrl`, `clicks` e `createdAt`. O código tem oito caracteres gerados com `crypto.randomBytes`, e o banco protege a unicidade com um índice case-sensitive. `shortUrl` aponta para `/r/:code`, mas essa rota só será implementada na Fase 3. O endereço é local, com a porta configurada em `PORT`.
+A criação retorna HTTP 201 e a consulta HTTP 200. Ambos retornam `shortCode`, `originalUrl`, `shortUrl`, `clicks` e `createdAt`. O código tem oito caracteres gerados com `crypto.randomBytes`, e o banco protege a unicidade com um índice case-sensitive. `shortUrl` aponta para `/r/:code`, que redireciona com HTTP 302 e cabeçalho Location. O endereço é local, com a porta configurada em `PORT`.
 
-Uma URL inválida recebe HTTP 400; um código inexistente recebe HTTP 404; uma eventual colisão recebe HTTP 409 (a nova tentativa automática fica para a Fase 3). O contador permanece em zero nesta fase.
+Uma URL inválida recebe HTTP 400; um código inexistente recebe HTTP 404. Em caso de colisão, o serviço gera outro código, até cinco tentativas totais; se todas falharem, retorna HTTP 409. Destinos devem ser URLs HTTP/HTTPS absolutas, sem credenciais. A validação não garante que o site seja seguro ou esteja disponível.
+
+Para testar o redirecionamento sem seguir o destino automaticamente:
+
+```powershell
+curl.exe -i "$($url.shortUrl)"
+Invoke-RestMethod "http://127.0.0.1:3000/api/urls/$($url.shortCode)"
+```
+
+A primeira resposta deve ser HTTP 302, com `Location: https://www.google.com/` e `Cache-Control: no-store`. A consulta seguinte deve retornar `clicks: 1`, se o link foi criado agora e recebeu apenas esse acesso. A consulta de informações não incrementa o contador. Requisições HEAD também não incrementam.
+
+```powershell
+curl.exe -I "$($url.shortUrl)"
+curl.exe -i http://127.0.0.1:3000/r/AAAAAAAA
+```
+
+O primeiro comando retorna os cabeçalhos sem contabilizar acesso; o segundo deve retornar 404 caso o código não exista. O contador registra requisições GET de redirecionamento, não visitantes únicos nem visitas efetivamente concluídas no site de destino. O incremento ocorre no MySQL de forma atômica, e o redirecionamento só é devolvido após a atualização bem-sucedida.
 
 Para verificar a persistência, consulte no MySQL:
 
@@ -90,14 +115,14 @@ npm run build
 - `src/health/`: módulo, controller e service para verificar o banco.
 - `database/init.sql`: criação inicial do banco e usuário local.
 - `database/02_create_urls.sql`: criação da tabela e do índice único.
-- `src/urls/`: entidade, DTOs, módulo, controller e service das URLs.
+- `src/urls/`: entidade, DTOs, módulo, controllers de API e redirecionamento, e service das URLs.
 
 ## Observações
 
-- O servidor HTTP fica vinculado a `127.0.0.1` para uso local. As rotas usam prefixo explícito (`api/health`) para permitir o futuro redirecionamento `/r/:code`.
+- O servidor HTTP fica vinculado a `127.0.0.1` para uso local. As rotas usam prefixo explícito (`api/health`) para separar a API do redirecionamento `/r/:code`.
 - NestJS 11 foi adotado para manter a base Express conhecida e compatível com a integração TypeORM. Não é uma afirmação de que seja a versão mais recente.
 - A instalação npm e a execução contra MySQL não foram verificadas no ambiente de preparação; valide na sua máquina.
-- Próxima fase: regras de negócio, redirecionamento, contador de acessos e retry de colisão.
+- Próxima fase: interface web. Os testes automatizados oficiais e Swagger ficam para a Fase 5.
 
 ## Referências
 

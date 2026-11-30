@@ -1,8 +1,8 @@
 {
   "name": "url-shortener-api",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
-  "description": "API de encurtamento de URLs - Fase 2",
+  "description": "API de encurtamento de URLs - Fase 3",
   "engines": {
     "node": ">=22"
   },
