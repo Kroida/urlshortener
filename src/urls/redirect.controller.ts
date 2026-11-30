@@ -2,7 +2,7 @@ import { Controller, Get, Header, Param, Redirect, Req } from '@nestjs/common';
 import type { IncomingMessage } from 'node:http';
 import { UrlsService } from './urls.service';
 
-@Controller('r')
+@Controller()
 export class RedirectController {
   constructor(private readonly urlsService: UrlsService) {}
 

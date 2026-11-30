@@ -4,68 +4,47 @@ Fundação da aplicação NestJS com TypeScript, TypeORM e MySQL. Inclui criaç�
 
 ## Requisitos
 
-- Node.js 22 LTS ou 24 LTS e npm.
-- MySQL Server (preferencialmente MySQL 8.4 LTS).
-- Terminal PowerShell ou CMD; MySQL Workbench ou cliente SQL equivalente.
+- Node.js 22 ou superior e npm.
+- Docker Desktop com Docker Compose.
+- PowerShell no Windows.
 
 ## Executar no Windows
 
-1. Inicie o serviço MySQL existente (porta padrão 3306).
-2. Abra `database/init.sql` no cliente SQL conectado como administrador. Substitua a senha de exemplo por uma senha local e execute o script completo. Se o usuário já existir, `CREATE USER IF NOT EXISTS` não altera sua senha; use a senha existente ou altere-a no cliente SQL.
-3. Execute `database/02_create_urls.sql` no mesmo banco (ajuste o `USE` caso tenha escolhido outro nome para o banco).
-4. Abra um terminal na pasta deste projeto (onde está `package.json`).
+Abra um terminal na pasta do projeto. Se ainda não possui `.env`, copie `.env.example` e configure as senhas:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Se já possui um `.env` da Fase 1, preserve-o e não execute o comando de cópia acima.
-
-Edite `.env` para usar a mesma senha escolhida no script SQL. Ajuste host/porta somente se necessário. Se a senha contiver `#` ou espaços, coloque-a entre aspas no `.env`. Não versione `.env`.
+O `.env` local utiliza `PORT=80`, `BASE_URL=http://localhost` e `DB_DATABASE=shortener_db`. Não versione `.env`. Preserve as credenciais existentes se já possui um volume MySQL.
 
 ```powershell
-npm install
+docker compose up -d --wait
+npm ci
 npm run start:dev
 ```
 
-Não é necessário instalar Nest CLI globalmente. O primeiro `npm install` gera `package-lock.json`, que deve ser versionado. Abra `http://127.0.0.1:3000/api/health` ou, em outro PowerShell:
+O Docker cria o banco, o usuário e a tabela automaticamente na primeira inicialização do volume. Se o volume já existir e a tabela estiver ausente, execute no PowerShell:
 
 ```powershell
-Invoke-RestMethod http://127.0.0.1:3000/api/health
+Get-Content -Raw ".\database\02_create_urls.sql" | docker compose exec -T mysql sh -c 'mysql -u "$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"'
 ```
 
-Resposta esperada (HTTP 200):
+O `init.sql` é uma alternativa para instalações manuais e não precisa ser executado com Docker Compose. Não apague volumes para aplicar correções.
+
+Acesse `http://localhost/` e `http://localhost/api/health`. Se a porta 80 estiver ocupada, libere-a ou altere `PORT` e `BASE_URL` juntos. Não é necessário editar o arquivo hosts.
+
+Resposta esperada do healthcheck (HTTP 200):
 
 ```json
 {"status":"ok","database":"connected"}
 ```
 
-A consulta `SELECT 1` confirma o acesso ao banco. Se o banco estiver indisponível durante a inicialização, a API não inicia; se a consulta falhar depois de iniciada, a rota retorna HTTP 503. A tabela `urls` deve ser criada pelo script SQL da Fase 2. O TypeORM permanece com `synchronize: false`.
+O TypeORM permanece com `synchronize: false`. A consulta `SELECT 1` confirma o acesso ao banco, não a existência da tabela.
 
-## Atualizar a Fase 1 existente
+## Atualizar a instalação existente
 
-1. Pare o NestJS com Ctrl+C.
-2. Copie os arquivos novos e alterados do ZIP para sua pasta de projeto existente, preservando `.env`, `.git` e `package-lock.json`. Caso tenha personalizado os arquivos, compare as alterações antes de sobrescrever.
-3. Execute `database/02_create_urls.sql` no MySQL como administrador ou usuário com permissão de criação.
-4. Execute `npm install` para instalar as novas dependências e atualizar o lockfile.
-5. Execute `npm run start:dev`.
-
-## Atualizar a Fase 2 existente
-
-1. Pare o NestJS com Ctrl+C.
-2. Copie os arquivos novos e modificados, preservando `.env`, `.git` e `package-lock.json`.
-3. Execute `npm install` para atualizar a versão do projeto no lockfile (não há novas dependências).
-4. Inicie o MySQL e execute `npm run start:dev`.
-
-Não é necessário executar novo SQL: a tabela da Fase 2 já possui todos os campos e índices necessários.
-
-## Atualizar a Fase 3 existente
-
-1. Pare o NestJS com Ctrl+C.
-2. Copie a pasta `public/` e os arquivos `src/main.ts`, `package.json` e `README.md` para o projeto existente, preservando `.env`, `.git` e `package-lock.json`.
-3. Execute `npm install` para atualizar a versão no lockfile. Não há novas dependências nem alterações no banco.
-4. Inicie o MySQL e execute `npm run start:dev`.
-5. Abra `http://127.0.0.1:3000/` no navegador (ajuste a porta se necessário).
+Pare o NestJS com Ctrl+C e copie os arquivos corrigidos para a pasta original, preservando `.git`, `node_modules` e as credenciais do `.env`. Confirme `PORT=80` e `BASE_URL=http://localhost`. Não há alterações estruturais no banco nem novas dependências.
 
 ## Interface web
 
@@ -77,7 +56,7 @@ Não é necessário executar novo SQL: a tabela da Fase 2 já possui todos os ca
 
 Os arquivos em `public/` são servidos pelo NestJS, na mesma origem da API; não use Live Server ou abra `index.html` diretamente. A pasta `public/` deve permanecer ao lado de `src/` e `dist/`, inclusive ao executar `npm run start:prod`. Não há build separado de frontend.
 
-O link retornado na interface usa a origem atual do navegador. O servidor ainda é local (`127.0.0.1`), portanto os links não funcionam para outras máquinas. O resultado exibido não é salvo no navegador ao recarregar; o registro continua persistido no MySQL e pode ser consultado pelo endpoint da API.
+O link retornado na interface é fornecido pela API e usa a variável `BASE_URL`. O servidor ainda é local (`127.0.0.1`), portanto os links não funcionam para outras máquinas. O resultado exibido não é salvo no navegador ao recarregar; o registro continua persistido no MySQL e pode ser consultado pelo endpoint da API.
 
 ## Testar a API
 
@@ -85,14 +64,14 @@ Em outro terminal PowerShell:
 
 ```powershell
 $url = Invoke-RestMethod -Method Post `
-  -Uri 'http://127.0.0.1:3000/api/urls' `
+  -Uri 'http://localhost/api/urls' `
   -ContentType 'application/json' `
   -Body (@{ originalUrl = 'https://www.google.com' } | ConvertTo-Json)
 $url
-Invoke-RestMethod "http://127.0.0.1:3000/api/urls/$($url.shortCode)"
+Invoke-RestMethod "http://localhost/api/urls/$($url.shortCode)"
 ```
 
-A criação retorna HTTP 201 e a consulta HTTP 200. Ambos retornam `shortCode`, `originalUrl`, `shortUrl`, `clicks` e `createdAt`. O código tem oito caracteres gerados com `crypto.randomBytes`, e o banco protege a unicidade com um índice case-sensitive. `shortUrl` aponta para `/r/:code`, que redireciona com HTTP 302 e cabeçalho Location. O endereço é local, com a porta configurada em `PORT`.
+A criação retorna HTTP 201 e a consulta HTTP 200. Ambos retornam `shortCode`, `originalUrl`, `shortUrl`, `clicks` e `createdAt`. O código tem oito caracteres gerados com `crypto.randomBytes`, e o banco protege a unicidade com um índice case-sensitive. `shortUrl` aponta para `/:code`, que redireciona com HTTP 302 e cabeçalho Location. O endereço é definido pela variável `BASE_URL`.
 
 Uma URL inválida recebe HTTP 400; um código inexistente recebe HTTP 404. Em caso de colisão, o serviço gera outro código, até cinco tentativas totais; se todas falharem, retorna HTTP 409. Destinos devem ser URLs HTTP/HTTPS absolutas, sem credenciais. A validação não garante que o site seja seguro ou esteja disponível.
 
@@ -100,14 +79,14 @@ Para testar o redirecionamento sem seguir o destino automaticamente:
 
 ```powershell
 curl.exe -i "$($url.shortUrl)"
-Invoke-RestMethod "http://127.0.0.1:3000/api/urls/$($url.shortCode)"
+Invoke-RestMethod "http://localhost/api/urls/$($url.shortCode)"
 ```
 
 A primeira resposta deve ser HTTP 302, com `Location: https://www.google.com/` e `Cache-Control: no-store`. A consulta seguinte deve retornar `clicks: 1`, se o link foi criado agora e recebeu apenas esse acesso. A consulta de informações não incrementa o contador. Requisições HEAD também não incrementam.
 
 ```powershell
 curl.exe -I "$($url.shortUrl)"
-curl.exe -i http://127.0.0.1:3000/r/AAAAAAAA
+curl.exe -i http://localhost/AAAAAAAA
 ```
 
 O primeiro comando retorna os cabeçalhos sem contabilizar acesso; o segundo deve retornar 404 caso o código não exista. O contador registra requisições GET de redirecionamento, não visitantes únicos nem visitas efetivamente concluídas no site de destino. O incremento ocorre no MySQL de forma atômica, e o redirecionamento só é devolvido após a atualização bem-sucedida.
@@ -140,9 +119,9 @@ npm run build
 
 ## Observações
 
-- O servidor HTTP fica vinculado a `127.0.0.1` para uso local. As rotas usam prefixo explícito (`api/health`) para separar a API do redirecionamento `/r/:code`.
+- O servidor HTTP fica vinculado a `127.0.0.1` para uso local. Um deploy público exigirá domínio, HTTPS e configuração de rede apropriada. Links antigos com `/r/` deixam de funcionar; os códigos e registros no banco são preservados. As rotas usam prefixo explícito (`api/health`) para separar a API do redirecionamento `/:code`.
 - NestJS 11 foi adotado para manter a base Express conhecida e compatível com a integração TypeORM. Não é uma afirmação de que seja a versão mais recente.
-- A instalação npm e a execução contra MySQL não foram verificadas no ambiente de preparação; valide na sua máquina.
+- A execução contra MySQL deve ser validada na sua máquina.
 - Próxima fase: testes automatizados, Swagger, revisão e documentação final.
 
 ## Referências

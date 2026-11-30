@@ -102,11 +102,11 @@ export class UrlsService {
   }
 
   private toResponse(url: Url): UrlResponseDto {
-    const port = this.config.getOrThrow<number>('PORT');
+    const baseUrl = this.config.getOrThrow<string>('BASE_URL').replace(/\/+$/, '');
     return {
       shortCode: url.shortCode,
       originalUrl: url.originalUrl,
-      shortUrl: `http://127.0.0.1:${port}/r/${url.shortCode}`,
+      shortUrl: `${baseUrl}/${url.shortCode}`,
       clicks: url.clicks,
       createdAt: url.createdAt,
     };

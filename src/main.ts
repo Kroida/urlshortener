@@ -19,8 +19,9 @@ async function bootstrap(): Promise<void> {
 
   // Nesta fase, a aplicação fica disponível apenas na máquina local.
   await app.listen(port, '127.0.0.1');
-  Logger.log(`Interface disponível em http://127.0.0.1:${port}/`, 'Bootstrap');
-  Logger.log(`API disponível em http://127.0.0.1:${port}/api/health`, 'Bootstrap');
+  const baseUrl = config.getOrThrow<string>('BASE_URL').replace(/\/+$/, '');
+  Logger.log(`Interface disponível em ${baseUrl}/`, 'Bootstrap');
+  Logger.log(`API disponível em ${baseUrl}/api/health`, 'Bootstrap');
 }
 
 void bootstrap();

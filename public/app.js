@@ -39,7 +39,7 @@ async function requestApi(path, options = {}) {
 }
 
 function renderResult(data) {
-  // Usa o mesmo host e porta da página; evita trocar localhost por 127.0.0.1.
+  // Valida os dados retornados pela API.
   if (typeof data.shortCode !== 'string' || !/^[A-Za-z0-9_-]{8}$/.test(data.shortCode) ||
       !Number.isSafeInteger(data.clicks) || data.clicks < 0) {
     throw new Error('A API retornou dados de link inválidos.');

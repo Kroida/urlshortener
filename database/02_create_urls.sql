@@ -1,4 +1,4 @@
--- Se DB_DATABASE for diferente de url_shortener, selecione o banco correspondente.
+-- Se DB_DATABASE for diferente de shortener_db, selecione o banco correspondente.
 USE shortener_db;
 
 CREATE TABLE IF NOT EXISTS urls (
