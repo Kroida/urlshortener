@@ -1,6 +1,6 @@
-# URL Shortener API — Fase 3
+# URL Shortener API — Fase 4
 
-Fundação da aplicação NestJS com TypeScript, TypeORM e MySQL. Inclui criação, consulta, redirecionamento e contabilização de acessos. A interface web fica para a Fase 4.
+Fundação da aplicação NestJS com TypeScript, TypeORM e MySQL. Inclui criação, consulta, redirecionamento e contabilização de acessos. Inclui interface web responsiva em HTML, CSS e JavaScript puro, servida pelo próprio NestJS.
 
 ## Requisitos
 
@@ -59,6 +59,26 @@ A consulta `SELECT 1` confirma o acesso ao banco. Se o banco estiver indisponív
 
 Não é necessário executar novo SQL: a tabela da Fase 2 já possui todos os campos e índices necessários.
 
+## Atualizar a Fase 3 existente
+
+1. Pare o NestJS com Ctrl+C.
+2. Copie a pasta `public/` e os arquivos `src/main.ts`, `package.json` e `README.md` para o projeto existente, preservando `.env`, `.git` e `package-lock.json`.
+3. Execute `npm install` para atualizar a versão no lockfile. Não há novas dependências nem alterações no banco.
+4. Inicie o MySQL e execute `npm run start:dev`.
+5. Abra `http://127.0.0.1:3000/` no navegador (ajuste a porta se necessário).
+
+## Interface web
+
+- Insira uma URL HTTP ou HTTPS e clique em **Encurtar**.
+- Copie o link criado ou abra-o em uma nova aba.
+- Após acessar o link, clique em **Atualizar acessos** para consultar o contador.
+- URLs inválidas e erros de comunicação são informados na interface. A validação definitiva permanece no backend.
+- Se a cópia automática for bloqueada, a interface seleciona o endereço para cópia manual.
+
+Os arquivos em `public/` são servidos pelo NestJS, na mesma origem da API; não use Live Server ou abra `index.html` diretamente. A pasta `public/` deve permanecer ao lado de `src/` e `dist/`, inclusive ao executar `npm run start:prod`. Não há build separado de frontend.
+
+O link retornado na interface usa a origem atual do navegador. O servidor ainda é local (`127.0.0.1`), portanto os links não funcionam para outras máquinas. O resultado exibido não é salvo no navegador ao recarregar; o registro continua persistido no MySQL e pode ser consultado pelo endpoint da API.
+
 ## Testar a API
 
 Em outro terminal PowerShell:
@@ -109,7 +129,8 @@ npm run build
 
 ## Estrutura
 
-- `src/main.ts`: inicialização HTTP e encerramento da aplicação.
+- `public/`: interface web, estilos e integração com API via Fetch.
+- `src/main.ts`: inicialização HTTP, arquivos estáticos e encerramento da aplicação.
 - `src/app.module.ts`: módulo raiz e validação do ambiente.
 - `src/database/database.module.ts`: configuração TypeORM.
 - `src/health/`: módulo, controller e service para verificar o banco.
@@ -122,7 +143,7 @@ npm run build
 - O servidor HTTP fica vinculado a `127.0.0.1` para uso local. As rotas usam prefixo explícito (`api/health`) para separar a API do redirecionamento `/r/:code`.
 - NestJS 11 foi adotado para manter a base Express conhecida e compatível com a integração TypeORM. Não é uma afirmação de que seja a versão mais recente.
 - A instalação npm e a execução contra MySQL não foram verificadas no ambiente de preparação; valide na sua máquina.
-- Próxima fase: interface web. Os testes automatizados oficiais e Swagger ficam para a Fase 5.
+- Próxima fase: testes automatizados, Swagger, revisão e documentação final.
 
 ## Referências
 
