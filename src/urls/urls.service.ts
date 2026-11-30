@@ -14,7 +14,7 @@ export class UrlsService {
   constructor(
     @InjectRepository(Url) private readonly urls: Repository<Url>,
     private readonly config: ConfigService,
-  ) {}
+  ) { }
 
   async create(dto: CreateUrlDto): Promise<UrlResponseDto> {
     this.parseDestination(dto.originalUrl);
@@ -85,7 +85,7 @@ export class UrlsService {
     }
 
     if (!['http:', 'https:'].includes(destination.protocol) || !destination.hostname ||
-        destination.username || destination.password) {
+      destination.username || destination.password) {
       throw new BadRequestException('Informe uma URL HTTP ou HTTPS válida, sem credenciais.');
     }
     return destination;
@@ -102,11 +102,12 @@ export class UrlsService {
   }
 
   private toResponse(url: Url): UrlResponseDto {
-    const port = this.config.getOrThrow<number>('PORT');
+    const baseUrl = this.config.getOrThrow<string>('BASE_URL');
+
     return {
       shortCode: url.shortCode,
       originalUrl: url.originalUrl,
-      shortUrl: `http://127.0.0.1:${port}/r/${url.shortCode}`,
+      shortUrl: `${baseUrl}/${url.shortCode}`,
       clicks: url.clicks,
       createdAt: url.createdAt,
     };
