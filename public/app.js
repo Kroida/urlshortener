@@ -45,7 +45,7 @@ function renderResult(data) {
     throw new Error('A API retornou dados de link inválidos.');
   }
   currentCode = data.shortCode;
-  const shortUrl = new URL(`/r/${currentCode}`, window.location.origin).href;
+  const shortUrl = data.shortUrl;
   shortInput.value = shortUrl;
   openLink.href = shortUrl;
   clickCount.textContent = String(data.clicks);
