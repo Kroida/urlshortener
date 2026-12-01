@@ -1,131 +1,289 @@
-# URL Shortener API — Fase 4
+# URL Shortener API
 
-Fundação da aplicação NestJS com TypeScript, TypeORM e MySQL. Inclui criação, consulta, redirecionamento e contabilização de acessos. Inclui interface web responsiva em HTML, CSS e JavaScript puro, servida pelo próprio NestJS.
+API REST para encurtamento de URLs, consulta de links e contabilização de acessos, com interface web responsiva. Projeto desenvolvido em NestJS e TypeScript, com persistência em MySQL.
 
-## Requisitos
+**Versão:** 1.0.0 — implementação da Fase 05. Execução local; publicação e validação integral pendentes.
 
-- Node.js 22 ou superior e npm.
-- Docker Desktop com Docker Compose.
-- PowerShell no Windows.
+Exemplo de link gerado: `http://localhost/79d2WUFk`. O domínio público não faz parte desta entrega.
 
-## Executar no Windows
+## Sumário
 
-Abra um terminal na pasta do projeto. Se ainda não possui `.env`, copie `.env.example` e configure as senhas:
+- [Funcionalidades](#funcionalidades)
+- [Tecnologias](#tecnologias)
+- [Arquitetura](#arquitetura)
+- [Instalação e execução](#instalação-e-execução)
+- [Contrato da API](#contrato-da-api)
+- [Persistência e regras de negócio](#persistência-e-regras-de-negócio)
+- [Interface web](#interface-web)
+- [Testes e validação](#testes-e-validação)
+- [Decisões e limitações](#decisões-e-limitações)
+- [Referências](#referências)
+
+---
+
+## Funcionalidades
+
+- Criar links curtos para destinos HTTP e HTTPS absolutos.
+- Consultar o endereço original, o link gerado, a data de criação e o contador de acessos.
+- Redirecionar pelo código curto, sem prefixo `/r/`.
+- Contabilizar acessos de forma atômica no MySQL.
+- Verificar a disponibilidade da conexão com o banco.
+- Encurtar, copiar e consultar links pela interface web.
+- Documentar os endpoints com Swagger/OpenAPI.
+
+## Tecnologias
+
+| Tecnologia | Responsabilidade |
+| --- | --- |
+| Node.js 22+ | Ambiente de execução e test runner nativo |
+| TypeScript | Tipagem estática |
+| NestJS 11 / Express | Servidor HTTP e organização modular |
+| TypeORM 0.3 / mysql2 | Acesso ao banco e mapeamento relacional |
+| MySQL 8.4 | Persistência |
+| Docker Compose | Execução local do banco |
+| Joi | Validação das variáveis de ambiente |
+| class-validator / class-transformer | Validação dos DTOs de entrada |
+| @nestjs/swagger 11 | Documentação OpenAPI e Swagger UI |
+| HTML, CSS e JavaScript | Interface web sem framework |
+
+## Arquitetura
+
+A aplicação utiliza uma estrutura modular. Controllers recebem requisições, services concentram regras de negócio e o repositório TypeORM executa operações no MySQL. DTOs (Data Transfer Objects) definem os dados de entrada e saída da API.
+
+```mermaid
+flowchart LR
+    U[Navegador ou cliente HTTP] --> C[Controllers NestJS]
+    C --> S[Services]
+    S --> R[TypeORM]
+    R --> D[(MySQL)]
+    U --> P[Interface estática]
+    P --> C
+```
+
+```text
+.
+├── database/
+│   ├── init.sql                 # Alternativa de instalação manual
+│   └── 02_create_urls.sql        # Esquema da tabela urls
+├── public/                     # Interface web
+│   ├── index.html
+│   ├── styles.css
+│   └── app.js
+├── src/
+│   ├── app.module.ts            # Composição e configuração
+│   ├── main.ts                  # Inicialização HTTP
+│   ├── swagger.ts               # Contrato OpenAPI
+│   ├── database/               # Configuração TypeORM
+│   ├── health/                 # Verificação do banco
+│   └── urls/
+│       ├── dto/
+│       ├── entities/
+│       ├── urls.controller.ts
+│       ├── redirect.controller.ts
+│       ├── urls.service.ts
+│       └── urls.module.ts
+├── test/                       # Testes unitários, HTTP e MySQL
+├── docker-compose.yml
+├── .env.example
+├── package.json
+└── package-lock.json
+```
+
+## Instalação e execução
+
+### Requisitos
+
+Node.js 22 ou superior, npm, Docker Desktop com Docker Compose e PowerShell (Windows). A porta 80 e a porta local do MySQL (3306 por padrão) devem estar disponíveis.
+
+### Atualizar a Fase 04
+
+Pare o NestJS com `Ctrl+C`. Copie os arquivos da entrega sobre a pasta original, preservando `.git`, seu `.env` e o volume MySQL existente. Execute na mesma pasta original para manter o nome de projeto do Compose. Não use `docker compose down -v`: essa opção remove o volume e seus dados.
+
+### Configurar ambiente
+
+Se não possuir `.env`, copie o exemplo e configure as senhas:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-O `.env` local utiliza `PORT=80`, `BASE_URL=http://localhost` e `DB_DATABASE=shortener_db`. Não versione `.env`. Preserve as credenciais existentes se já possui um volume MySQL.
+| Variável | Valor local ou função |
+| --- | --- |
+| `PORT` | `80` |
+| `BASE_URL` | `http://localhost` — origem dos links, sem caminho |
+| `DB_HOST` | `127.0.0.1` |
+| `DB_PORT` | `3306` |
+| `DB_USERNAME` | `url_user` |
+| `DB_PASSWORD` | Senha do usuário MySQL |
+| `DB_DATABASE` | `shortener_db` |
+| `MYSQL_ROOT_PASSWORD` | Senha administrativa do container |
+
+Preserve as credenciais usadas na criação do volume existente. Alterar o `.env` não modifica automaticamente usuários já criados no MySQL. Não publique o `.env` ou credenciais de desenvolvimento.
+
+### Iniciar o banco e a API
 
 ```powershell
 docker compose up -d --wait
-npm ci
+npm install
 npm run start:dev
 ```
 
-O Docker cria o banco, o usuário e a tabela automaticamente na primeira inicialização do volume. Se o volume já existir e a tabela estiver ausente, execute no PowerShell:
+A Fase 05 adiciona `@nestjs/swagger`. O lockfile incluído é o da Fase 04, pois o registro npm não estava acessível durante a preparação desta entrega. O primeiro `npm install` deve atualizar o `package-lock.json`; utilize `npm ci` somente depois dessa atualização e versione o lockfile atualizado.
+
+| Recurso | Endereço local |
+| --- | --- |
+| Interface web | http://localhost/ |
+| Healthcheck | http://localhost/api/health |
+| Swagger UI | http://localhost/docs |
+| OpenAPI JSON | http://localhost/docs-json |
+
+O Docker cria o banco e o usuário a partir do ambiente, e executa `02_create_urls.sql` na primeira inicialização do volume. Caso a tabela esteja ausente em um volume existente, execute:
 
 ```powershell
 Get-Content -Raw ".\database\02_create_urls.sql" | docker compose exec -T mysql sh -c 'mysql -u "$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"'
 ```
 
-O `init.sql` é uma alternativa para instalações manuais e não precisa ser executado com Docker Compose. Não apague volumes para aplicar correções.
+O script usa `shortener_db`; se alterar o nome do banco, ajuste também o schema. `init.sql` é apenas uma alternativa manual e não deve ser executado para inicializar novamente o Docker. Ajuste a senha de exemplo se usar esse script.
 
-Acesse `http://localhost/` e `http://localhost/api/health`. Se a porta 80 estiver ocupada, libere-a ou altere `PORT` e `BASE_URL` juntos. Não é necessário editar o arquivo hosts.
+### Diagnóstico
 
-Resposta esperada do healthcheck (HTTP 200):
-
-```json
-{"status":"ok","database":"connected"}
+```powershell
+docker compose ps -a
+docker compose logs --tail 80 mysql
+docker compose exec mysql mysql -h 127.0.0.1 -u url_user -p shortener_db
 ```
 
-O TypeORM permanece com `synchronize: false`. A consulta `SELECT 1` confirma o acesso ao banco, não a existência da tabela.
+No cliente MySQL, utilize `SHOW TABLES;` e `DESCRIBE urls;`. O healthcheck HTTP executa `SELECT 1`: confirma a conexão, não a existência da tabela. Se a porta 80 estiver ocupada, libere-a ou altere `PORT` e `BASE_URL` juntos. Não é necessário editar o arquivo `hosts`.
 
-## Atualizar a instalação existente
+## Contrato da API
 
-Pare o NestJS com Ctrl+C e copie os arquivos corrigidos para a pasta original, preservando `.git`, `node_modules` e as credenciais do `.env`. Confirme `PORT=80` e `BASE_URL=http://localhost`. Não há alterações estruturais no banco nem novas dependências.
+| Método | Rota | Sucesso | Descrição |
+| --- | --- | --- | --- |
+| POST | `/api/urls` | 201 | Cria link |
+| GET | `/api/urls/:code` | 200 | Consulta metadados sem contabilizar acesso |
+| GET | `/:code` | 302 | Redireciona e contabiliza acesso |
+| HEAD | `/:code` | 302 | Redireciona sem contabilizar acesso |
+| GET | `/api/health` | 200 | Verifica conexão com MySQL |
 
-## Interface web
+A documentação OpenAPI é gerada pelos decorators dos controllers e DTOs. O endpoint GET de redirecionamento é documentado no Swagger; HEAD é tratado automaticamente pelo Express.
 
-- Insira uma URL HTTP ou HTTPS e clique em **Encurtar**.
-- Copie o link criado ou abra-o em uma nova aba.
-- Após acessar o link, clique em **Atualizar acessos** para consultar o contador.
-- URLs inválidas e erros de comunicação são informados na interface. A validação definitiva permanece no backend.
-- Se a cópia automática for bloqueada, a interface seleciona o endereço para cópia manual.
-
-Os arquivos em `public/` são servidos pelo NestJS, na mesma origem da API; não use Live Server ou abra `index.html` diretamente. A pasta `public/` deve permanecer ao lado de `src/` e `dist/`, inclusive ao executar `npm run start:prod`. Não há build separado de frontend.
-
-O link retornado na interface é fornecido pela API e usa a variável `BASE_URL`. O servidor ainda é local (`127.0.0.1`), portanto os links não funcionam para outras máquinas. O resultado exibido não é salvo no navegador ao recarregar; o registro continua persistido no MySQL e pode ser consultado pelo endpoint da API.
-
-## Testar a API
-
-Em outro terminal PowerShell:
+### Criação e consulta
 
 ```powershell
 $url = Invoke-RestMethod -Method Post `
   -Uri 'http://localhost/api/urls' `
   -ContentType 'application/json' `
-  -Body (@{ originalUrl = 'https://www.google.com' } | ConvertTo-Json)
+  -Body (@{ originalUrl = 'https://example.com/artigo' } | ConvertTo-Json)
 $url
 Invoke-RestMethod "http://localhost/api/urls/$($url.shortCode)"
 ```
 
-A criação retorna HTTP 201 e a consulta HTTP 200. Ambos retornam `shortCode`, `originalUrl`, `shortUrl`, `clicks` e `createdAt`. O código tem oito caracteres gerados com `crypto.randomBytes`, e o banco protege a unicidade com um índice case-sensitive. `shortUrl` aponta para `/:code`, que redireciona com HTTP 302 e cabeçalho Location. O endereço é definido pela variável `BASE_URL`.
+Exemplo ilustrativo de resposta HTTP 201 (a consulta retorna os mesmos campos com HTTP 200):
 
-Uma URL inválida recebe HTTP 400; um código inexistente recebe HTTP 404. Em caso de colisão, o serviço gera outro código, até cinco tentativas totais; se todas falharem, retorna HTTP 409. Destinos devem ser URLs HTTP/HTTPS absolutas, sem credenciais. A validação não garante que o site seja seguro ou esteja disponível.
+```json
+{
+  "shortCode": "79d2WUFk",
+  "originalUrl": "https://example.com/artigo",
+  "shortUrl": "http://localhost/79d2WUFk",
+  "clicks": 0,
+  "createdAt": "2026-11-30T20:00:00.000Z"
+}
+```
 
-Para testar o redirecionamento sem seguir o destino automaticamente:
+### Redirecionamento
 
 ```powershell
 curl.exe -i "$($url.shortUrl)"
 Invoke-RestMethod "http://localhost/api/urls/$($url.shortCode)"
-```
-
-A primeira resposta deve ser HTTP 302, com `Location: https://www.google.com/` e `Cache-Control: no-store`. A consulta seguinte deve retornar `clicks: 1`, se o link foi criado agora e recebeu apenas esse acesso. A consulta de informações não incrementa o contador. Requisições HEAD também não incrementam.
-
-```powershell
 curl.exe -I "$($url.shortUrl)"
-curl.exe -i http://localhost/AAAAAAAA
 ```
 
-O primeiro comando retorna os cabeçalhos sem contabilizar acesso; o segundo deve retornar 404 caso o código não exista. O contador registra requisições GET de redirecionamento, não visitantes únicos nem visitas efetivamente concluídas no site de destino. O incremento ocorre no MySQL de forma atômica, e o redirecionamento só é devolvido após a atualização bem-sucedida.
+A primeira chamada retorna HTTP 302, `Location` com o destino e `Cache-Control: no-store`. A consulta deve indicar um acesso se apenas essa requisição GET ocorreu. O último comando envia HEAD e não aumenta o contador. Não utilize `-L` para observar a resposta de redirecionamento sem seguir o destino.
 
-Para verificar a persistência, consulte no MySQL:
+### Erros e disponibilidade
 
-```sql
-SELECT * FROM urls;
-```
+| HTTP | Situação |
+| --- | --- |
+| 400 | URL inválida ou corpo fora do contrato; destino armazenado inválido |
+| 404 | Código inválido ou inexistente |
+| 409 | Cinco tentativas de geração de código sem sucesso |
+| 500 | Falha inesperada do servidor ou da persistência |
+| 503 | Banco indisponível no healthcheck |
 
-Reinicie o NestJS e consulte novamente o mesmo código para confirmar que o registro persiste.
+Healthcheck quando disponível: `{"status":"ok","database":"connected"}`; quando indisponível: `{"status":"error","database":"unavailable"}`.
 
-## Verificar compilação
+## Persistência e regras de negócio
+
+Tabela `urls`:
+
+| Coluna | Tipo | Regra |
+| --- | --- | --- |
+| `id` | BIGINT UNSIGNED | Chave primária, auto incremento; representada como string no TypeORM |
+| `original_url` | TEXT | Destino recebido |
+| `short_code` | VARCHAR(10) ASCII | Índice único e comparação case-sensitive; códigos gerados têm 8 caracteres |
+| `clicks` | INT UNSIGNED | Contador iniciado em zero |
+| `created_at` | DATETIME(3) | Data de criação com precisão de milissegundos |
+
+O TypeORM utiliza `synchronize: false`; a estrutura é mantida pelo SQL. Nenhuma alteração estrutural no banco foi necessária nesta fase.
+
+O fluxo de criação valida o destino (até 2048 caracteres, HTTP/HTTPS, sem credenciais ou caracteres de controle), gera oito caracteres com `randomBytes(6).toString('base64url')` e salva a entidade. O índice único é a garantia de unicidade, inclusive sob concorrência. Colisões `ER_DUP_ENTRY` permitem nova tentativa, até cinco no total; outros erros são propagados.
+
+O fluxo de redirecionamento valida o formato do código, consulta o registro, valida o destino armazenado e incrementa o contador com operação atômica no banco antes de retornar 302. O contador representa requisições GET processadas, não usuários únicos nem visitas efetivamente concluídas no destino.
+
+A URL encurtada utiliza a origem de `BASE_URL`; o banco armazena o código e o destino, não o domínio de publicação. A consulta de metadados e requisições HEAD não incrementam acessos.
+
+## Interface web
+
+A interface está em `public/` e é servida pelo NestJS na mesma origem da API. Não execute com Live Server nem abra o HTML diretamente. Informe uma URL, clique em **Encurtar**, copie ou abra o link e utilize **Atualizar acessos** para consultar o contador.
+
+A interface usa `fetch`, limita o tempo de espera e informa erros de comunicação. A URL encurtada vem da API e é validada antes de ser exibida; a validação de destinos permanece no servidor. A cópia manual está disponível quando o navegador bloquear a área de transferência. O resultado visual não é persistido no navegador, mas o registro permanece no MySQL.
+
+## Testes e validação
 
 ```powershell
 npm run typecheck
-npm run build
+npm test
+npm run test:db
 ```
 
-## Estrutura
+`npm test` compila o projeto e executa 18 testes sem MySQL. `npm run test:db` compila e executa um teste de integração contra o banco definido no `.env`; inicie o Docker e confirme o schema antes. O teste cria um registro próprio, verifica dez redirecionamentos concorrentes e remove apenas esse registro ao finalizar. Use um banco de desenvolvimento, nunca produção.
 
-- `public/`: interface web, estilos e integração com API via Fetch.
-- `src/main.ts`: inicialização HTTP, arquivos estáticos e encerramento da aplicação.
-- `src/app.module.ts`: módulo raiz e validação do ambiente.
-- `src/database/database.module.ts`: configuração TypeORM.
-- `src/health/`: módulo, controller e service para verificar o banco.
-- `database/init.sql`: criação inicial do banco e usuário local.
-- `database/02_create_urls.sql`: criação da tabela e do índice único.
-- `src/urls/`: entidade, DTOs, módulo, controllers de API e redirecionamento, e service das URLs.
+| Arquivo | Casos | Escopo |
+| --- | ---: | --- |
+| `urls.test.cjs` | 11 | Geração, validação, consultas, contador, colisões e erros de persistência |
+| `health.test.cjs` | 2 | Disponibilidade e indisponibilidade do banco simulado |
+| `http.test.cjs` | 5 | Endpoints, redirecionamento, HEAD, interface estática e contrato OpenAPI |
+| `mysql.test.cjs` | 1 | Persistência e concorrência no MySQL real |
 
-## Observações
+O repositório em memória não substitui a verificação de constraints, collation ou concorrência no MySQL. O test runner e o cliente HTTP são nativos do Node.js (`node:test`, `assert` e `fetch`), sem dependência de Supertest.
 
-- O servidor HTTP fica vinculado a `127.0.0.1` para uso local. Um deploy público exigirá domínio, HTTPS e configuração de rede apropriada. Links antigos com `/r/` deixam de funcionar; os códigos e registros no banco são preservados. As rotas usam prefixo explícito (`api/health`) para separar a API do redirecionamento `/:code`.
-- NestJS 11 foi adotado para manter a base Express conhecida e compatível com a integração TypeORM. Não é uma afirmação de que seja a versão mais recente.
-- A execução contra MySQL deve ser validada na sua máquina.
-- Próxima fase: testes automatizados, Swagger, revisão e documentação final.
+### Situação desta entrega
+
+A implementação inclui os 19 casos planejados. Treze testes unitários foram executados com sucesso. A verificação HTTP adicional em cópia sem os decorators Swagger é descrita em `VALIDACAO.md`. A instalação do Swagger, a compilação final, o contrato OpenAPI em execução e o teste MySQL real não puderam ser validados no ambiente de preparação. A aprovação final depende da execução desses comandos e da validação manual da interface.
+
+Para executar a versão compilada após a validação:
+
+```powershell
+npm run build
+npm run start:prod
+```
+
+Mantenha `public/` ao lado de `dist/`.
+
+## Decisões e limitações
+
+- Porta 80, origem `http://localhost`, execução HTTP vinculada a `127.0.0.1` e MySQL exposto apenas localmente. A aplicação não está publicada.
+- Links antigos com `/r/` não são mantidos como rota de compatibilidade; os registros existentes continuam consultáveis pelo código.
+- A documentação é registrada antes da inicialização das rotas para evitar conflito com `/:code`.
+- CORS para origens externas, domínio, HTTPS, autenticação, rate limiting, prevenção de abuso e infraestrutura pública não foram implementados nesta fase. São pontos a avaliar antes de um deploy público. A validação de URL não certifica a segurança ou disponibilidade do destino.
+- A configuração usa a origem pública em `BASE_URL`; mudar a variável não registra domínio nem altera o vínculo de rede do servidor.
+- `v1.0.0` identifica a versão desta entrega; não representa aprovação de testes ainda pendentes.
 
 ## Referências
 
-- https://docs.nestjs.com/v11/first-steps
-- https://docs.nestjs.com/v11/techniques/database
-- https://docs.nestjs.com/v11/techniques/configuration
+- [NestJS — documentação](https://docs.nestjs.com/)
+- [NestJS — OpenAPI](https://docs.nestjs.com/openapi/introduction)
+- [TypeORM — documentação](https://typeorm.io/)
+- [MySQL 8.4 — manual](https://dev.mysql.com/doc/refman/8.4/en/)
+- [Docker Compose — documentação](https://docs.docker.com/compose/)
+- [Node.js — Test runner](https://nodejs.org/api/test.html)

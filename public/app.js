@@ -18,6 +18,7 @@ function showStatus(message, isError = false) {
 }
 
 async function requestApi(path, options = {}) {
+  // Limita o tempo de espera para não bloquear a interface indefinidamente.
   let response;
   try {
     response = await fetch(path, { ...options, signal: AbortSignal.timeout(10000) });
@@ -44,16 +45,24 @@ function renderResult(data) {
       !Number.isSafeInteger(data.clicks) || data.clicks < 0) {
     throw new Error('A API retornou dados de link inválidos.');
   }
+  if (typeof data.shortUrl !== 'string') {
+    throw new Error('A API retornou um endereço inválido.');
+  }
+  const shortUrl = new URL(data.shortUrl);
+  if (!['http:', 'https:'].includes(shortUrl.protocol) || shortUrl.username || shortUrl.password ||
+      shortUrl.pathname !== `/${data.shortCode}` || shortUrl.search || shortUrl.hash) {
+    throw new Error('A API retornou um endereço inválido.');
+  }
   currentCode = data.shortCode;
-  const shortUrl = data.shortUrl;
-  shortInput.value = shortUrl;
-  openLink.href = shortUrl;
+  shortInput.value = shortUrl.href;
+  openLink.href = shortUrl.href;
   clickCount.textContent = String(data.clicks);
   result.hidden = false;
 }
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
+  // Impede envios duplicados enquanto a criação está em andamento.
   if (submitButton.disabled) return;
   const originalUrl = originalInput.value.trim();
   if (!/^https?:\/\//i.test(originalUrl)) {

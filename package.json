@@ -1,8 +1,8 @@
 {
   "name": "url-shortener-api",
-  "version": "0.4.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "API de encurtamento de URLs com interface web - Fase 4",
+  "description": "API de encurtamento de URLs com interface web",
   "engines": {
     "node": ">=22"
   },
@@ -11,13 +11,16 @@
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:prod": "node dist/main.js",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node --test test/urls.test.cjs test/health.test.cjs test/http.test.cjs",
+    "test:db": "npm run build && node --test test/mysql.test.cjs"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.0",
     "@nestjs/config": "^4.0.0",
     "@nestjs/core": "^11.0.0",
     "@nestjs/platform-express": "^11.0.0",
+    "@nestjs/swagger": "^11.0.0",
     "@nestjs/typeorm": "^11.0.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.2",

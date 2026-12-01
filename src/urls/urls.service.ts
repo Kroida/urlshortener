@@ -73,7 +73,7 @@ export class UrlsService {
 
   private parseDestination(value: string): URL {
     // Aceita apenas destinos HTTP(S) absolutos, sem credenciais ou caracteres de controle.
-    if (typeof value !== 'string' || !/^https?:\/\//i.test(value) || /[\s\u0000-\u001f\u007f\\]/u.test(value)) {
+    if (typeof value !== 'string' || value.length > 2048 || !/^https?:\/\/[^/]/i.test(value) || /[\s\u0000-\u001f\u007f\\]/u.test(value)) {
       throw new BadRequestException('Informe uma URL HTTP ou HTTPS válida.');
     }
 
@@ -102,7 +102,8 @@ export class UrlsService {
   }
 
   private toResponse(url: Url): UrlResponseDto {
-    const baseUrl = this.config.getOrThrow<string>('BASE_URL').replace(/\/+$/, '');
+    // A origem pública vem do ambiente, sem depender da porta interna.
+    const baseUrl = new URL(this.config.getOrThrow<string>('BASE_URL')).origin;
     return {
       shortCode: url.shortCode,
       originalUrl: url.originalUrl,
